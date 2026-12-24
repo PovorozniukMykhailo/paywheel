@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PayWheel — Управление финансами компаний</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js для интерактивного круга -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Иконки Lucide -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Шрифт Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col lg:flex-row">
+
+  <!-- Боковое меню (ноутбук/ПК) -->
+  <aside class="hidden lg:flex flex-col w-64 bg-slate-900 border-r border-slate-800 p-6 justify-between shrink-0 sticky top-0 h-screen">
+    <div>
+      <div class="flex items-center gap-3 mb-8">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-emerald-400 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <i data-lucide="pie-chart" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg tracking-tight">PayWheel</h1>
+          <p class="text-xs text-slate-400">Финансы команд</p>
+        </div>
+      </div>
+
+      <!-- Выбор компании (ПК) -->
+      <div class="mb-6">
+        <div class="flex items-center justify-between mb-2 px-1">
+          <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Мои компании</span>
+          <button id="addCompanyDesktopBtn" class="text-xs text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-0.5">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Новая
+          </button>
+        </div>
+        <div id="companyTabsDesktop" class="space-y-1 max-h-40 overflow-y-auto pr-1"></div>
+      </div>
+
+      <nav class="space-y-2 border-t border-slate-800 pt-5">
+        <button data-page="dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition bg-indigo-500/15 text-indigo-400">
+          <i data-lucide="pie-chart" class="w-5 h-5"></i>
+          Колесо финансов
+        </button>
+        <button data-page="team" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition text-slate-400 hover:bg-slate-800 hover:text-slate-100">
+          <i data-lucide="users" class="w-5 h-5"></i>
+          Команда
+        </button>
+        <button data-page="simulator" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition text-slate-400 hover:bg-slate-800 hover:text-slate-100">
+          <i data-lucide="sliders" class="w-5 h-5"></i>
+          Симулятор и Отчет
+        </button>
+      </nav>
+    </div>
+
+    <div class="p-4 rounded-2xl bg-slate-800/60 border border-slate-700/50">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs text-slate-400">Бюджет месяца</span>
+        <button id="editBudgetDesktop" class="text-xs text-indigo-400 hover:underline">Изм.</button>
+      </div>
+      <div id="sidebarBudget" class="font-bold text-lg">0 ₴</div>
+      <div id="budgetWarningDesktop" class="hidden mt-2 text-xs text-rose-400 flex items-center gap-1">
+        <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+        <span>Превышение!</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Основной контент -->
+  <main class="flex-1 p-4 md:p-8 pb-28 lg:pb-8 max-w-6xl mx-auto w-full">
+
+    <!-- Мобильная шапка -->
+    <header class="lg:hidden space-y-3 mb-6">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-emerald-400 flex items-center justify-center">
+            <i data-lucide="pie-chart" class="w-5 h-5 text-white"></i>
+          </div>
+          <span class="font-bold text-lg">PayWheel</span>
+        </div>
+        <button id="editBudgetMobile" class="text-xs bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-lg text-slate-300">
+          Бюджет: <span id="mobileBudgetText" class="font-semibold text-white">0 ₴</span>
+        </button>
+      </div>
+
+      <!-- Вкладки компаний (телефон) -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+        <div id="companyTabsMobile" class="flex items-center gap-2"></div>
+        <button id="addCompanyMobileBtn" class="shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-medium">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> Компания
+        </button>
+      </div>
+    </header>
+
+    <!-- СТРАНИЦА 1: КОЛЕСО ФИНАНСОВ -->
+    <section id="page-dashboard" class="page-section space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 id="activeCompanyHeading" class="text-2xl font-bold tracking-tight">Колесо финансов</h2>
+            <button id="deleteCompanyBtn" title="Удалить эту компанию" class="hidden text-slate-500 hover:text-rose-400 transition p-1">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <p class="text-sm text-slate-400">Нажмите на сектор круга, чтобы увидеть детали</p>
+        </div>
+
+        <!-- Переключатели: Режим и Налоги -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="bg-slate-900 border border-slate-800 p-1 rounded-xl flex text-xs font-medium">
+            <button data-mode="employee" class="chart-mode-btn px-3 py-1.5 rounded-lg bg-slate-800 text-white transition">По людям</button>
+            <button data-mode="role" class="chart-mode-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">По должностям</button>
+          </div>
+          <label class="flex items-center gap-2 bg-slate-900 border border-slate-800 px-3 py-2 rounded-xl text-xs cursor-pointer select-none">
+            <input type="checkbox" id="netToggle" class="accent-indigo-500 rounded" />
+            <span>Чистыми (-19.5%)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Сетка: Круг + Карточка деталей -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-3xl p-6 relative flex flex-col items-center">
+          <div class="relative w-full max-w-[340px] aspect-square flex items-center justify-center">
+            <canvas id="financeChart"></canvas>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-4">
+              <span class="text-xs text-slate-400 uppercase tracking-wider font-medium">К выплате</span>
+              <span id="centerAmount" class="text-2xl sm:text-3xl font-bold mt-1">0 ₴</span>
+              <span id="centerPercent" class="text-xs font-medium text-emerald-400 mt-1">0% от бюджета</span>
+            </div>
+          </div>
+
+          <div id="breakdownBars" class="w-full mt-8 space-y-3"></div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-4">
+          <div class="grid grid-cols-2 gap-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+              <span class="text-xs text-slate-400">Выплачено</span>
+              <div id="statPaid" class="text-xl font-bold text-emerald-400 mt-1">0 ₴</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+              <span class="text-xs text-slate-400">Ожидает</span>
+              <div id="statPending" class="text-xl font-bold text-amber-400 mt-1">0 ₴</div>
+            </div>
+          </div>
+
+          <div id="selectedDetailCard" class="bg-slate-900 border border-slate-800 rounded-3xl p-5">
+            <div class="text-sm text-slate-400 text-center py-6">
+              Кликните на любой цвет на круге, чтобы посмотреть подробности о ставке и премиях
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- СТРАНИЦА 2: КОМАНДА -->
+    <section id="page-team" class="page-section hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight">Команда</h2>
+          <p class="text-sm text-slate-400">Управление окладами, цветами и бонусами</p>
+        </div>
+        <div class="relative w-full sm:w-64">
+          <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="searchInput" type="text" placeholder="Поиск по имени или должности..." class="w-full bg-slate-900 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+      </div>
+
+      <div id="teamList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- СТРАНИЦА 3: СИМУЛЯТОР И ОТЧЕТ -->
+    <section id="page-simulator" class="page-section hidden space-y-6">
+      <div>
+        <h2 class="text-2xl font-bold tracking-tight">Симулятор «Что если?»</h2>
+        <p class="text-sm text-slate-400">Проверьте, как изменение премий и окладов повлияет на бюджет</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6">
+          <div>
+            <div class="flex justify-between text-sm mb-2">
+              <span class="text-slate-300">Индексация окладов</span>
+              <span id="simSalaryVal" class="font-semibold text-indigo-400">0%</span>
+            </div>
+            <input id="simSalary" type="range" min="-20" max="50" value="0" class="w-full accent-indigo-500" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-sm mb-2">
+              <span class="text-slate-300">Множитель премиального фонда</span>
+              <span id="simBonusVal" class="font-semibold text-emerald-400">0%</span>
+            </div>
+            <input id="simBonus" type="range" min="-100" max="100" value="0" class="w-full accent-emerald-500" />
+          </div>
+
+          <div class="pt-4 border-t border-slate-800 flex items-center justify-between">
+            <span class="text-sm text-slate-400">Прогноз расходов:</span>
+            <span id="simTotal" class="text-2xl font-bold">0 ₴</span>
+          </div>
+          <div id="simDiff" class="text-xs text-slate-400 text-right">Без изменений</div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 flex flex-col justify-between gap-6">
+          <div>
+            <h3 class="font-semibold text-lg mb-2">Экспорт ведомости</h3>
+            <p class="text-sm text-slate-400">Сформируйте готовый текст с разбивкой по каждому сотруднику текущей компании.</p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <button id="copyReportBtn" class="flex-1 flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-3 px-4 rounded-xl transition">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+              Скопировать отчет
+            </button>
+            <button id="resetDataBtn" class="flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium py-3 px-4 rounded-xl transition">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+              Сброс
+            </button>
+          </div>
+          <pre id="reportPreview" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-slate-300 overflow-x-auto max-h-48"></pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Плавающая кнопка ПЛЮСИК (+) для добавления работника -->
+  <button id="openAddModalBtn" title="Добавить работника" class="fixed right-5 bottom-24 lg:bottom-8 lg:right-8 w-14 h-14 rounded-full bg-gradient-to-tr from-indigo-500 to-violet-500 text-white shadow-xl shadow-indigo-500/30 flex items-center justify-center hover:scale-105 active:scale-95 transition z-40">
+    <i data-lucide="plus" class="w-7 h-7"></i>
+  </button>
+
+  <!-- Нижняя навигация (телефон) -->
+  <nav class="lg:hidden fixed bottom-0 left-0 right-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 flex justify-around py-2.5 px-2 z-30">
+    <button data-page="dashboard" class="nav-btn flex flex-col items-center gap-1 px-4 py-1 text-indigo-400">
+      <i data-lucide="pie-chart" class="w-5 h-5"></i>
+      <span class="text-[11px] font-medium">Колесо</span>
+    </button>
+    <button data-page="team" class="nav-btn flex flex-col items-center gap-1 px-4 py-1 text-slate-400">
+      <i data-lucide="users" class="w-5 h-5"></i>
+      <span class="text-[11px] font-medium">Команда</span>
+    </button>
+    <button data-page="simulator" class="nav-btn flex flex-col items-center gap-1 px-4 py-1 text-slate-400">
+      <i data-lucide="sliders" class="w-5 h-5"></i>
+      <span class="text-[11px] font-medium">Симулятор</span>
+    </button>
+  </nav>
+
+  <!-- Модальное окно добавления / редактирования работника -->
+  <div id="employeeModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border border-slate-800 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="modalTitle" class="text-lg font-bold">Новый работник</h3>
+        <button id="closeModalBtn" class="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="employeeForm" class="space-y-4">
+        <input type="hidden" id="empId" />
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Имя и фамилия</label>
+          <input id="empName" required type="text" placeholder="Например: Анна Коваленко" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Должность</label>
+          <input id="empRole" required type="text" placeholder="Разработчик, Дизайнер, Менеджер..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Личный цвет на круге</label>
+          <div class="flex items-center gap-3">
+            <input id="empColor" type="color" value="#6366f1" class="w-12 h-10 rounded-lg bg-transparent border-0 cursor-pointer" />
+            <div class="flex gap-2" id="quickColors"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1.5">Базовый оклад (₴)</label>
+            <input id="empSalary" required type="number" min="0" placeholder="45000" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1.5">Премия / Бонус (₴)</label>
+            <input id="empBonus" type="number" min="0" value="0" placeholder="5000" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2.5 text-sm text-slate-300 cursor-pointer pt-1">
+          <input id="empPaid" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded" />
+          <span>Уже выплачено в этом месяце</span>
+        </label>
+
+        <div class="flex gap-3 pt-2">
+          <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-3 rounded-xl transition">Сохранить</button>
+          <button type="button" id="deleteEmpBtn" class="hidden px-4 bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 font-medium rounded-xl transition">Удалить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
